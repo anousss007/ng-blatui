@@ -17,8 +17,6 @@ jobs:
     defaults:
       run:
         working-directory: mcp
-    env:
-      NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -27,9 +25,7 @@ jobs:
         with:
           node-version: 24
           registry-url: https://registry.npmjs.org
+      # npm auth is OIDC trusted publishing (npmjs.com → ng-blatui-mcp → Trusted Publisher →
+      # anousss007/ng-blatui, release-mcp.yml) — no NPM_TOKEN secret to rotate.
       - name: Publish ng-blatui-mcp
-        if: env.NODE_AUTH_TOKEN != ''
         run: npm publish --access public --provenance
-      - name: Skip publish (no NPM_TOKEN secret)
-        if: env.NODE_AUTH_TOKEN == ''
-        run: echo "::warning::NPM_TOKEN secret is not set — ng-blatui-mcp publish skipped."

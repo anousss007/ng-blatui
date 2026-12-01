@@ -20,8 +20,6 @@ jobs:
     runs-on: ubuntu-latest
     env:
       HUSKY: 0
-      NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
-      NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
       GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
       - uses: actions/checkout@v5
@@ -37,9 +35,7 @@ jobs:
       - run: npm run build:lib # build first so the `ng-blatui` path (dist/) resolves for lint/types
       - run: npm run lint
       - run: npm run test:ci
+      # npm auth is OIDC trusted publishing (npmjs.com → ng-blatui → Trusted Publisher →
+      # anousss007/ng-blatui, release.yml) — no NPM_TOKEN secret to rotate.
       - name: Release (GitHub release + npm publish)
-        if: env.NPM_TOKEN != ''
         run: npx semantic-release
-      - name: Skip publish (no NPM_TOKEN secret)
-        if: env.NPM_TOKEN == ''
-        run: echo "::warning::NPM_TOKEN secret is not set — release skipped. Add it (gh secret set NPM_TOKEN) then re-run this workflow."
