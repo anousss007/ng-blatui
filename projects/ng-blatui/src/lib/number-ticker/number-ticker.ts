@@ -42,7 +42,7 @@ export class BuiNumberTicker {
 
   protected format(value: number): string {
     const fixed = value.toFixed(Math.max(0, this.decimals()));
-    const [integer, decimal] = fixed.split('.');
+    const [integer, decimal] = fixed.split('.', 2);
     const decimalPart = decimal ? `.${decimal}` : '';
     return this.prefix() + this.group(integer) + decimalPart + this.suffix();
   }

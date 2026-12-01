@@ -64,10 +64,9 @@ export class BuiSparkline {
   });
   protected readonly linePath = computed(() => {
     const points = this.coords();
-    if (points.length === 0) {
-      return '';
-    }
-    return 'M' + points.map((point) => `${point.x.toFixed(2)},${point.y.toFixed(2)}`).join(' L');
+    return points.length === 0
+      ? ''
+      : 'M' + points.map((point) => `${point.x.toFixed(2)},${point.y.toFixed(2)}`).join(' L');
   });
   protected readonly areaPath = computed(() => {
     const points = this.coords();

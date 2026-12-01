@@ -34,8 +34,9 @@ interface Entry {
             <path d="m9 18 6-6-6-6" />
           </svg>
           @if (hasKey()) {
-            <span [class]="keyClass()">{{ keyLabel() }}</span
-            ><span class="text-muted-foreground">:</span>
+            <span [class]="keyClass()">{{ keyLabel() }}</span><span class="text-muted-foreground"
+              >:</span
+            >
           }
           <span class="text-muted-foreground">{{ brace() }}</span>
           @if (!open()) {
@@ -56,8 +57,9 @@ interface Entry {
     } @else {
       <div>
         @if (hasKey()) {
-          <span [class]="keyClass()">{{ keyLabel() }}</span
-          ><span class="text-muted-foreground">: </span>
+          <span [class]="keyClass()">{{ keyLabel() }}</span><span class="text-muted-foreground"
+            >:
+          </span>
         }
         <span [class]="valueClass()">{{ valueLabel() }}</span>
       </div>

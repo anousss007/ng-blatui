@@ -280,10 +280,11 @@ export class AdmincnOrders {
       // toSorted() requires ES2023 lib; copy-then-sort keeps this non-mutating.
       // eslint-disable-next-line unicorn/no-array-sort
       rows = [...rows].sort((a, b) => {
-        if (key === 'amount') {
-          return (this.num(a.amount) - this.num(b.amount)) * direction;
-        }
-        return a[key].localeCompare(b[key]) * direction;
+        return (
+          (key === 'amount'
+            ? this.num(a.amount) - this.num(b.amount)
+            : a[key].localeCompare(b[key])) * direction
+        );
       });
     }
     return rows;

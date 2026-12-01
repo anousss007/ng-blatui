@@ -128,7 +128,7 @@ export class BuiInputOtp implements ControlValueAccessor {
   }
 
   private sanitize(raw: string): string {
-    return this.alphanumeric() ? raw.replaceAll(/[^a-zA-Z0-9]/g, '') : raw.replaceAll(/\D/g, '');
+    return raw.replaceAll(this.alphanumeric() ? /[^a-zA-Z0-9]/g : /\D/g, '');
   }
 
   private focusBox(index: number): void {

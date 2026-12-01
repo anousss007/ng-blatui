@@ -392,8 +392,8 @@ export class BuiDataTable {
     this.page.set(0);
   }
 
-  protected alignClass(align: string | undefined): string {
-    return ALIGN[align ?? 'left'];
+  protected alignClass(align = 'left'): string {
+    return ALIGN[align];
   }
 
   protected cell(row: DataRow, key: string): string {

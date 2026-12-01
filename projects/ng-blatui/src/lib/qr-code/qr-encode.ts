@@ -4,7 +4,7 @@
  * Index/bit arithmetic over a 2D grid is intrinsic here, so a few low-level
  * lint rules are relaxed for this module only.
  */
-/* eslint-disable unicorn/no-for-loop, sonarjs/cognitive-complexity, unicorn/no-break-in-nested-loop, unicorn/no-computed-property-existence-check */
+/* eslint-disable unicorn/no-for-loop, sonarjs/cognitive-complexity */
 
 // --- GF(256) tables (primitive polynomial 0x11d) ---
 function buildTables(): { exp: number[]; log: number[] } {
@@ -214,11 +214,7 @@ function placeAlignment(grid: Grid, reserved: boolean[][], version: number): voi
   const last = centers.length - 1;
   for (let index = 0; index < centers.length; index += 1) {
     for (let index_ = 0; index_ < centers.length; index_ += 1) {
-      if (
-        (index === 0 && index_ === 0) ||
-        (index === 0 && index_ === last) ||
-        (index === last && index_ === 0)
-      ) {
+      if ((index === 0 && (index_ === 0 || index_ === last)) || (index === last && index_ === 0)) {
         continue;
       }
       const row = centers[index];
@@ -319,10 +315,7 @@ function applyMask(grid: Grid, reserved: boolean[][], mask: number): boolean[][]
   return Array.from({ length: size }, (_, row) =>
     Array.from({ length: size }, (_, col) => {
       const isValue = grid[row][col] === true;
-      if (reserved[row][col]) {
-        return isValue;
-      }
-      return isValue !== shouldMaskModule(mask, row, col);
+      return reserved[row][col] ? isValue : isValue !== shouldMaskModule(mask, row, col);
     }),
   );
 }
@@ -459,10 +452,12 @@ export function encodeQr(text: string): boolean[][] {
     const candidate = applyMask(grid, reserved, mask);
     placeFormat(candidate, mask);
     const score = penalty(candidate);
-    if (score < bestScore) {
-      bestScore = score;
-      best = candidate;
+    if (score >= bestScore) {
+      continue;
     }
+
+    bestScore = score;
+    best = candidate;
   }
   return best;
 }

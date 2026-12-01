@@ -340,11 +340,9 @@ export class AdmincnAnalytics {
     return this.courses.length > 0 && this.courses.every((c) => this.checkedCourses().has(c.title));
   }
   protected toggleAllCourses(): void {
-    if (this.allCoursesChecked()) {
-      this.checkedCourses.set(new Set());
-    } else {
-      this.checkedCourses.set(new Set(this.courses.map((c) => c.title)));
-    }
+    this.checkedCourses.set(
+      this.allCoursesChecked() ? new Set() : new Set(this.courses.map((c) => c.title)),
+    );
   }
 
   /* ---- Course table pagination (static demo controls) ---- */

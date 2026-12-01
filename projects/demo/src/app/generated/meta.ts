@@ -11,7 +11,7 @@ export interface BuiRelease {
 }
 
 export const RELEASE: BuiRelease = {
-  version: '1.39.0',
+  version: '1.40.0',
   components: 157,
   blocks: 16,
   charts: 70,

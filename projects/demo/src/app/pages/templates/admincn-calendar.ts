@@ -415,8 +415,9 @@ export class AdmincnCalendar {
 
   /* ---- Filter handlers ----------------------------------------------- */
   protected isOn(f: Filter): boolean {
-    if (f.id === 'filter-all') return this.enabled().size === this.catIds.length;
-    return this.enabled().has(f.id);
+    return f.id === 'filter-all'
+      ? this.enabled().size === this.catIds.length
+      : this.enabled().has(f.id);
   }
 
   protected toggleFilter(f: Filter): void {

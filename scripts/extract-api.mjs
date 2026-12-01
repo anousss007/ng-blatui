@@ -70,9 +70,21 @@ function cleanType(text) {
   );
 }
 
+// Angular ≤ 22.0 emits `_angular_core.InputSignal<T>` (a type reference); 22.3+ emits
+// `import("@angular/core").InputSignal<T>` (an import type) — accept both.
 function wrapperName(typeNode) {
-  if (!ts.isTypeReferenceNode(typeNode)) return null;
-  return typeNode.typeName.getText().split('.').pop();
+  if (ts.isTypeReferenceNode(typeNode)) return typeNode.typeName.getText().split('.').pop();
+  if (ts.isImportTypeNode(typeNode) && typeNode.qualifier) {
+    return typeNode.qualifier.getText().split('.').pop();
+  }
+  return null;
+}
+
+/** Type arguments of a type reference or an import type (`[]` otherwise). */
+function typeArgs(typeNode) {
+  return ts.isTypeReferenceNode(typeNode) || ts.isImportTypeNode(typeNode)
+    ? (typeNode.typeArguments ?? [])
+    : [];
 }
 
 /** Leading JSDoc description text of a node (last block wins), or ''. */
@@ -254,7 +266,7 @@ dts.forEachChild((node) => {
     for (const m of node.members) {
       if (isStatic(m)) {
         if (ts.isPropertyDeclaration(m) && /^ɵ(cmp|dir)$/.test(m.name.getText()) && m.type) {
-          const args = ts.isTypeReferenceNode(m.type) ? (m.type.typeArguments ?? []) : [];
+          const args = typeArgs(m.type);
           if (args[1]) selector = unquote(args[1].getText());
           inputMeta = parseInputMap(args[3]);
           outputMap = parseOutputMap(args[4]);
@@ -266,8 +278,7 @@ dts.forEachChild((node) => {
       if (prop.startsWith('ɵ')) continue;
       const wrapper = wrapperName(m.type);
       if (!wrapper) continue;
-      const innerNode =
-        ts.isTypeReferenceNode(m.type) && m.type.typeArguments ? m.type.typeArguments[0] : null;
+      const innerNode = typeArgs(m.type)[0] ?? null;
       // `| undefined` (from `input<T>()` with no default) is noise — the "required" column says it.
       const typeRaw = innerNode
         ? cleanType(innerNode.getText())

@@ -190,10 +190,12 @@ export class BuiDateRangePicker implements ControlValueAccessor {
     this.value.set(range);
     this.onChange(range);
     // Close once a full range is chosen, matching how native range pickers behave.
-    if (range.start !== '' && range.end !== '') {
-      this.open.set(false);
-      this.onTouched();
+    if (range.start === '' || range.end === '') {
+      return;
     }
+
+    this.open.set(false);
+    this.onTouched();
   }
 
   protected applyPreset(preset: DateRangePreset): void {
@@ -211,10 +213,12 @@ export class BuiDateRangePicker implements ControlValueAccessor {
     ) {
       return;
     }
-    if (this.open()) {
-      this.open.set(false);
-      this.onTouched();
+    if (!this.open()) {
+      return;
     }
+
+    this.open.set(false);
+    this.onTouched();
   }
 
   private fmt(iso: string): string {

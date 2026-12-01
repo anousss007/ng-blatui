@@ -219,10 +219,11 @@ export class BuiTreeTable implements OnDestroy {
         }
         const isLast = index === rows.length - 1;
         lines.push(`${prefix}${isLast ? '└── ' : '├── '}${label}`);
-        if (hasChildren) {
-          const childIndent = isLast ? ' '.repeat(4) : `│${' '.repeat(3)}`;
-          render(children, prefix + childIndent, false);
+        if (!hasChildren) {
+          continue;
         }
+        const childIndent = isLast ? ' '.repeat(4) : `│${' '.repeat(3)}`;
+        render(children, prefix + childIndent, false);
       }
     };
     render(this.rows(), '', true);
@@ -242,8 +243,8 @@ export class BuiTreeTable implements OnDestroy {
     clearTimeout(this.copiedTimer);
   }
 
-  protected alignClass(align: string | undefined): string {
-    return ALIGN[align ?? 'left'];
+  protected alignClass(align = 'left'): string {
+    return ALIGN[align];
   }
 
   protected cell(row: TreeTableRow, key: string): string {

@@ -1,4 +1,3 @@
-/* eslint-disable sonarjs/pseudo-random -- particle jitter is decorative, not security-sensitive */
 import { Component, computed, input, type OnDestroy, signal } from '@angular/core';
 
 import { type ClassValue, cn } from '../utils/cn';

@@ -93,6 +93,16 @@ export default tseslint.config(
       'unicorn/no-await-expression-member': 'off',
       // `parseFloat` is intentional for CSS unit strings (e.g. "16px"); Number() would be NaN.
       'unicorn/prefer-number-coercion': 'off',
+      // JSDoc is the source of `api.json` (extract:api): keep one-line `/** … */` docs
+      // and the conventional ` * ` prefixes these two rules (unicorn ≥ 80) forbid.
+      'unicorn/single-line-block-comment-style': 'off',
+      'unicorn/no-asterisk-prefix-in-documentation-comments': 'off',
+      // `getHTML()` is missing from Domino (Angular SSR's DOM); the library must stay SSR-safe.
+      'unicorn/prefer-dom-node-html-methods': 'off',
+      // unicorn ≥ 80 also folds multi-line guard clauses into ternaries; keep it to one-liners.
+      'unicorn/prefer-ternary': ['error', 'only-single-line'],
+      // Fires on the CDK's documented `dialog.open(C, { … })` / `overlay.create({ … })` idiom.
+      '@typescript-eslint/no-unsafe-class-instance-assignment': 'off',
     },
   },
 
