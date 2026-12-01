@@ -1,6 +1,6 @@
 {
   "name": "ng-blatui-mcp",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Model Context Protocol server for ng-blatui — lets any AI agent (Claude, Cursor, Windsurf, Cline, Zed, VS Code…) discover and use ng-blatui components, blocks, charts and templates.",
   "type": "module",
   "bin": {
