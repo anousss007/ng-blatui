@@ -133,9 +133,10 @@ export class BuiOnboardingTour {
       return;
     }
     const element = document.querySelector(selector);
-    if (element) {
-      const box = element.getBoundingClientRect();
-      this.rect.set({ top: box.top, left: box.left, width: box.width, height: box.height });
+    if (!element) {
+      return;
     }
+    const box = element.getBoundingClientRect();
+    this.rect.set({ top: box.top, left: box.left, width: box.width, height: box.height });
   }
 }

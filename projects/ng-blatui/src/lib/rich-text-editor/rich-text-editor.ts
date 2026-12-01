@@ -94,10 +94,11 @@ export class BuiRichTextEditor {
   protected exec(event: Event, command: string): void {
     event.preventDefault();
     /* eslint-disable @typescript-eslint/no-deprecated, sonarjs/deprecation -- execCommand is the pragmatic contenteditable formatting API */
-    if (typeof document.execCommand === 'function') {
-      document.execCommand(command, false);
-      this.sync();
+    if (typeof document.execCommand !== 'function') {
+      return;
     }
+    document.execCommand(command, false);
+    this.sync();
     /* eslint-enable @typescript-eslint/no-deprecated, sonarjs/deprecation */
   }
 
@@ -110,7 +111,7 @@ export class BuiRichTextEditor {
     // all text, which keeps `:empty` from matching so the placeholder never
     // reappears. Normalise truly-empty content so the placeholder can show again.
     if (element.textContent === '' && !element.querySelector('img, hr')) {
-      element.innerHTML = '';
+      element.replaceChildren();
     }
     this.value.set(element.innerHTML);
   }

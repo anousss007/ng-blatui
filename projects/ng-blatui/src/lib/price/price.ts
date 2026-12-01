@@ -63,7 +63,7 @@ export class BuiPrice {
   });
   protected readonly discount = computed(() => {
     const compareAt = this.compareAt();
-    return this.onSale() && compareAt !== null && compareAt > 0
+    return compareAt !== null && compareAt > 0 && this.onSale()
       ? Math.round(((compareAt - this.amount()) / compareAt) * 100)
       : 0;
   });

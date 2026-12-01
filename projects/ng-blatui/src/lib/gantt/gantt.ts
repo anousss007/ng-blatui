@@ -79,8 +79,7 @@ function toDay(iso: string): number {
       <div class="mt-2 grid grid-cols-[8rem_1fr] gap-3 text-xs text-muted-foreground">
         <span></span>
         <div class="flex justify-between">
-          <span>{{ rangeStart() }}</span
-          ><span>{{ rangeEnd() }}</span>
+          <span>{{ rangeStart() }}</span><span>{{ rangeEnd() }}</span>
         </div>
       </div>
     }

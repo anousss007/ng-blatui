@@ -31,10 +31,7 @@ export interface BuiFileUploadValue {
 
 /** Everything `value` accepts: one URL, one descriptor, or a list of either. */
 export type BuiFileUploadSource =
-  | string
-  | BuiFileUploadValue
-  | readonly (string | BuiFileUploadValue)[]
-  | null;
+  string | BuiFileUploadValue | readonly (string | BuiFileUploadValue)[] | null;
 
 /** What {@link BuiFileUpload.fileRemove} reports when a stored file's row is removed. */
 export interface BuiFileUploadRemoval {

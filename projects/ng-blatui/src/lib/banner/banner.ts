@@ -91,7 +91,7 @@ export class BuiBanner implements OnInit {
 
   ngOnInit(): void {
     const key = this.persistKey();
-    if (this.isBrowser && key && localStorage.getItem(`bui-banner-${key}`) === '1') {
+    if (key && this.isBrowser && localStorage.getItem(`bui-banner-${key}`) === '1') {
       this.show.set(false);
     }
   }
@@ -99,7 +99,7 @@ export class BuiBanner implements OnInit {
   protected dismiss(): void {
     this.show.set(false);
     const key = this.persistKey();
-    if (this.isBrowser && key) {
+    if (key && this.isBrowser) {
       localStorage.setItem(`bui-banner-${key}`, '1');
     }
   }

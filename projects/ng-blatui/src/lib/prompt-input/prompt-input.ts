@@ -118,10 +118,12 @@ export class BuiPromptInput {
 
   protected onEnter(event: Event): void {
     const keyboardEvent = event as KeyboardEvent;
-    if (!keyboardEvent.shiftKey) {
-      keyboardEvent.preventDefault();
-      this.send();
+    if (keyboardEvent.shiftKey) {
+      return;
     }
+
+    keyboardEvent.preventDefault();
+    this.send();
   }
 
   protected send(): void {

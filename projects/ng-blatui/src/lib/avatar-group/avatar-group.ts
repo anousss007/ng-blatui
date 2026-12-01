@@ -16,8 +16,8 @@ const SIZES = {
   lg: { box: 'size-12', overlap: '-ms-3', ring: 'ring-2', text: 'text-base' },
 } as const;
 
-function initials(name: string | undefined): string {
-  const trimmed = (name ?? '').trim();
+function initials(name = ''): string {
+  const trimmed = name.trim();
   if (trimmed === '') {
     return '?';
   }

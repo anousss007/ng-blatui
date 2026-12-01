@@ -41,9 +41,8 @@ export class BuiDock {
       return 1;
     }
     const distance = Math.abs(mouseX - centerX);
-    if (distance > this.distance()) {
-      return 1;
-    }
-    return 1 + (this.magnify() - 1) * (1 - distance / this.distance());
+    return distance > this.distance()
+      ? 1
+      : 1 + (this.magnify() - 1) * (1 - distance / this.distance());
   }
 }

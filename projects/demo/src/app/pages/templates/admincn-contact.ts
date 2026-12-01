@@ -345,6 +345,8 @@ export class AdmincnContact {
 
   protected readonly sections = computed<Section[]>(() => {
     const byLetter = new Map<string, Contact[]>();
+    // Map.groupBy() needs the ES2024 lib; this workspace targets ES2022.
+    // eslint-disable-next-line unicorn/prefer-group-by
     for (const contact of this.visibleContacts()) {
       const letter = (contact.name.at(0) ?? '#').toUpperCase();
       const bucket = byLetter.get(letter) ?? [];

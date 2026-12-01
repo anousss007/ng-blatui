@@ -316,6 +316,8 @@ export class ThemeStore {
   }
 
   private attr(root: HTMLElement, name: string, value: string, fallback: string): void {
+    // Sets a *value*, which `toggleAttribute()` (empty string only) can't do.
+    // eslint-disable-next-line unicorn/prefer-toggle-attribute
     if (value && value !== fallback) {
       root.setAttribute(name, value);
     } else {

@@ -168,17 +168,14 @@ class DataTable<T> {
     private readonly searchText: (row: T) => string,
     private readonly id: (row: T) => unknown,
     private readonly sortValue: (row: T, key: string) => string | number = () => '',
-    initialPageSize = 5,
-  ) {
-    this.pageSize.set(initialPageSize);
-  }
+  ) {}
 
   /** Rows after search + extra filter, before sorting/pagination. */
   readonly filtered = computed<readonly T[]>(() => {
     const q = this.query().trim().toLowerCase();
-    const extra = this.extraFilter();
+    const isIncluded = this.extraFilter();
     return this.rows().filter(
-      (r) => extra(r) && (q === '' || this.searchText(r).toLowerCase().includes(q)),
+      (r) => isIncluded(r) && (q === '' || this.searchText(r).toLowerCase().includes(q)),
     );
   });
 
@@ -195,10 +192,11 @@ class DataTable<T> {
     return [...rows].sort((a, b) => {
       const av = this.sortValue(a, key);
       const bv = this.sortValue(b, key);
-      if (typeof av === 'number' && typeof bv === 'number') {
-        return (av - bv) * factor;
-      }
-      return String(av).localeCompare(String(bv)) * factor;
+      return (
+        (typeof av === 'number' && typeof bv === 'number'
+          ? av - bv
+          : String(av).localeCompare(String(bv))) * factor
+      );
     });
   });
 

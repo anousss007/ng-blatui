@@ -271,7 +271,7 @@ export class BuiCombobox implements ControlValueAccessor {
   // The listbox is portalled into a CDK overlay (outside the host); rely on the overlay's own
   // outside-click signal. Clicks on the field itself stay inside the host and are ignored here.
   protected onOutsideClick(event: MouseEvent): void {
-    if (!(this.open() && !this.host.nativeElement.contains(event.target as Node))) {
+    if (!this.open() || this.host.nativeElement.contains(event.target as Node)) {
       return;
     }
 

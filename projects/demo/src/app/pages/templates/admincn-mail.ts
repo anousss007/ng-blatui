@@ -352,10 +352,7 @@ export class AdmincnMail {
   /** The mail currently shown in the reading pane, if any is selected & visible. */
   protected readonly selectedEmail = computed(() => {
     const id = this.selectedId();
-    if (id === null) {
-      return null;
-    }
-    return this.visibleEmails().find((mail) => mail.id === id) ?? null;
+    return id === null ? null : (this.visibleEmails().find((mail) => mail.id === id) ?? null);
   });
 
   protected selectFolder(label: string): void {

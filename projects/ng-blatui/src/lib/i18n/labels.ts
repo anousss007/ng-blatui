@@ -322,7 +322,7 @@ export function provideBuiLabels(source: BuiLabelsSource): EnvironmentProviders 
       provide: BUI_LABELS,
       // A signal is itself a function, so it has to be recognised before the factory case.
       useFactory: (): Partial<BuiLabels> | Signal<Partial<BuiLabels>> =>
-        !isSignal(source) && typeof source === 'function' ? source() : source,
+        typeof source === 'function' && !isSignal(source) ? source() : source,
     },
   ]);
 }

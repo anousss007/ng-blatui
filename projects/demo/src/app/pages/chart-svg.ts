@@ -22,9 +22,12 @@ export const PALETTE = [
   'oklch(0.66 0.16 110)',
 ];
 
-function polar(cx: number, cy: number, r: number, angleDeg: number): { x: number; y: number } {
+/** Every chart here is drawn in a 100×100 viewBox centred on (50, 50). */
+const CENTER = 50;
+
+function polar(r: number, angleDeg: number): { x: number; y: number } {
   const a = ((angleDeg - 90) * Math.PI) / 180;
-  return { x: cx + r * Math.cos(a), y: cy + r * Math.sin(a) };
+  return { x: CENTER + r * Math.cos(a), y: CENTER + r * Math.sin(a) };
 }
 
 /** A pie / donut chart drawn as SVG wedges — bui-chart has no pie type. */
@@ -95,8 +98,8 @@ export class PieChart {
       const start = angle;
       const sweep = Math.min(359.99, (s.value / total) * 360);
       angle += (s.value / total) * 360;
-      const p0 = polar(50, 50, 45, start);
-      const p1 = polar(50, 50, 45, start + sweep);
+      const p0 = polar(45, start);
+      const p1 = polar(45, start + sweep);
       const large = sweep > 180 ? 1 : 0;
       const d = `M 50 50 L ${p0.x.toFixed(2)} ${p0.y.toFixed(2)} A 45 45 0 ${large} 1 ${p1.x.toFixed(2)} ${p1.y.toFixed(2)} Z`;
       return { d, color: s.color, label: s.label };
@@ -246,14 +249,14 @@ export class RadarChart {
   private readonly maxR = 42;
 
   protected readonly spokes = computed(() =>
-    this.axes().map((_, index) => polar(50, 50, this.maxR, (index * 360) / this.axes().length)),
+    this.axes().map((_, index) => polar(this.maxR, (index * 360) / this.axes().length)),
   );
 
   protected readonly gridRings = computed(() => {
     const n = this.axes().length || 1;
     return [0.25, 0.5, 0.75, 1].map((f) =>
       Array.from({ length: n }, (_, index) => {
-        const p = polar(50, 50, this.maxR * f, (index * 360) / n);
+        const p = polar(this.maxR * f, (index * 360) / n);
         return `${p.x.toFixed(2)},${p.y.toFixed(2)}`;
       }).join(' '),
     );
@@ -264,12 +267,7 @@ export class RadarChart {
     return this.series().map((s) => {
       const points = s.data
         .map((v, index) => {
-          const p = polar(
-            50,
-            50,
-            (Math.max(0, Math.min(100, v)) / 100) * this.maxR,
-            (index * 360) / n,
-          );
+          const p = polar((Math.max(0, Math.min(100, v)) / 100) * this.maxR, (index * 360) / n);
           return `${p.x.toFixed(2)},${p.y.toFixed(2)}`;
         })
         .join(' ');

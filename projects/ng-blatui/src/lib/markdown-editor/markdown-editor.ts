@@ -13,8 +13,7 @@ import { type ClassValue, cn } from '../utils/cn';
 
 /** A toolbar button: either wraps the selection in markers or prefixes whole lines. */
 type Tool = { label: string; text: string; cls: string } & (
-  | { kind: 'wrap'; marker: string }
-  | { kind: 'list'; tag: 'ul' | 'ol' }
+  { kind: 'wrap'; marker: string } | { kind: 'list'; tag: 'ul' | 'ol' }
 );
 
 // Mirrors the rich-text-editor toolbar. Underline is omitted: markdown has no
@@ -217,10 +216,11 @@ interface Edit {
  */
 function isWrappedBy(value: string, start: number, end: number, marker: string): boolean {
   const width = marker.length;
-  if (start < width || value.slice(start - width, start) !== marker) {
-    return false;
-  }
-  if (value.slice(end, end + width) !== marker) {
+  if (
+    start < width ||
+    value.slice(start - width, start) !== marker ||
+    value.slice(end, end + width) !== marker
+  ) {
     return false;
   }
   const char = marker.charAt(0);

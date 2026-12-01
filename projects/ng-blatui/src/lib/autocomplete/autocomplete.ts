@@ -215,10 +215,7 @@ export class BuiAutocomplete implements ControlValueAccessor {
     const pool = this.multiple()
       ? this.options().filter((option) => !picked.includes(option))
       : this.options();
-    if (query === '') {
-      return pool;
-    }
-    return pool.filter((option) => option.toLowerCase().includes(query));
+    return query === '' ? pool : pool.filter((option) => option.toLowerCase().includes(query));
   });
   protected readonly computedClass = computed(() => cn('block', this.userClass()));
 
@@ -277,7 +274,7 @@ export class BuiAutocomplete implements ControlValueAccessor {
   // Suggestions are portalled into a CDK overlay (outside the host); rely on the overlay's own
   // outside-click signal. Clicks on the field itself stay inside the host and are ignored here.
   protected onOutsideClick(event: MouseEvent): void {
-    if (!(this.open() && !this.host.nativeElement.contains(event.target as Node))) {
+    if (!this.open() || this.host.nativeElement.contains(event.target as Node)) {
       return;
     }
 

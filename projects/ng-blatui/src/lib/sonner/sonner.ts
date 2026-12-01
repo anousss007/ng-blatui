@@ -133,8 +133,8 @@ export class BuiSonner {
     cn('pointer-events-none fixed z-[100] flex flex-col gap-2', POSITION[this.position()]),
   );
 
-  protected toneClass(tone: ToastTone | undefined): string {
-    return TONE[tone ?? 'default'];
+  protected toneClass(tone: ToastTone = 'default'): string {
+    return TONE[tone];
   }
 
   protected runAction(toast: Toast): void {
