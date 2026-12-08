@@ -1,7 +1,7 @@
 import { OverlayModule } from '@angular/cdk/overlay';
 import { Component, computed, contentChild, Directive, input, model, signal } from '@angular/core';
 
-import { buiLabel } from '../i18n/labels';
+import { buiFormat, buiLabel } from '../i18n/labels';
 import { type ClassValue, cn } from '../utils/cn';
 import { PANEL_POSITIONS } from '../utils/panel-positions';
 
@@ -78,7 +78,7 @@ function cellText(value: unknown): string {
         <input
           type="search"
           [value]="query()"
-          [placeholder]="searchPlaceholder()"
+          [placeholder]="searchPlaceholderText()"
           class="h-9 w-full max-w-xs rounded-md border border-input bg-transparent px-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
           [attr.aria-label]="searchText()"
           (input)="onSearch($event)"
@@ -160,7 +160,7 @@ function cellText(value: unknown): string {
         <thead>
           <tr class="border-b">
             @if (selectable()) {
-              <th class="w-10 p-3">
+              <th scope="col" class="w-10 p-3">
                 <input
                   type="checkbox"
                   [checked]="allSelected()"
@@ -171,7 +171,12 @@ function cellText(value: unknown): string {
               </th>
             }
             @for (column of shownColumns(); track column.key) {
-              <th class="p-3 font-medium" [class]="alignClass(column.align)">
+              <th
+                scope="col"
+                class="p-3 font-medium"
+                [class]="alignClass(column.align)"
+                [attr.aria-sort]="sortState(column.key)"
+              >
                 @if (column.sortable !== false) {
                   <button
                     type="button"
@@ -179,7 +184,9 @@ function cellText(value: unknown): string {
                     (click)="sortBy(column.key)"
                   >
                     {{ column.label }}
-                    <span class="text-xs text-muted-foreground">{{
+                    <!-- The arrow glyphs are how sighted users read the sort state; for assistive
+                         tech the th's aria-sort carries it, so the text is hidden. -->
+                    <span aria-hidden="true" class="text-xs text-muted-foreground">{{
                       sortIndicator(column.key)
                     }}</span>
                   </button>
@@ -192,7 +199,13 @@ function cellText(value: unknown): string {
         </thead>
         <tbody>
           @for (row of pageRows(); track $index) {
-            <tr class="border-b last:border-0" [class]="isSelected(row) ? 'bg-muted/30' : ''">
+            <!-- Row selection is carried by the row's checkbox; aria-selected mirrors it at row
+                 level, which assistive tech that supports it announces without extra focus. -->
+            <tr
+              class="border-b last:border-0"
+              [class]="isSelected(row) ? 'bg-muted/30' : ''"
+              [attr.aria-selected]="selectable() ? isSelected(row) : null"
+            >
               @if (selectable()) {
                 <td class="p-3">
                   <input
@@ -210,7 +223,7 @@ function cellText(value: unknown): string {
           } @empty {
             <tr>
               <td [attr.colspan]="colspan()" class="p-6 text-center text-muted-foreground">
-                No results.
+                {{ noResultsText() }}
               </td>
             </tr>
           }
@@ -218,30 +231,26 @@ function cellText(value: unknown): string {
       </table>
     </div>
     <div class="mt-3 flex items-center justify-between text-sm">
-      <span class="text-muted-foreground">
-        {{ filtered().length }} row(s){{
-          selectable() && selectedCount() > 0 ? ', ' + selectedCount() + ' selected' : ''
-        }}
-      </span>
-      <div class="flex items-center gap-2">
+      <span class="text-muted-foreground">{{ summaryText() }}</span>
+      <nav [attr.aria-label]="paginationText()" class="flex items-center gap-2">
         <button
           type="button"
           class="inline-flex h-8 items-center rounded-md border border-input px-3 hover:bg-accent disabled:opacity-50"
           [disabled]="page() === 0"
           (click)="page.set(page() - 1)"
         >
-          Previous
+          {{ previousText() }}
         </button>
-        <span class="text-muted-foreground">Page {{ page() + 1 }} of {{ pageCount() }}</span>
+        <span class="text-muted-foreground">{{ pageText() }}</span>
         <button
           type="button"
           class="inline-flex h-8 items-center rounded-md border border-input px-3 hover:bg-accent disabled:opacity-50"
           [disabled]="page() >= pageCount() - 1"
           (click)="page.set(page() + 1)"
         >
-          Next
+          {{ nextText() }}
         </button>
-      </div>
+      </nav>
     </div>
   `,
 })
@@ -252,8 +261,11 @@ export class BuiDataTable {
   readonly rows = input<readonly DataRow[]>([]);
   /** Whether to show the search box that filters rows across all columns. */
   readonly searchable = input(true);
-  /** Placeholder text for the search input. */
-  readonly searchPlaceholder = input('Search...');
+  /**
+   * Placeholder text for the search input. Falls back to the `dataTableSearchPlaceholder`
+   * label ('Search...' in English) when unset.
+   */
+  readonly searchPlaceholder = input<string>();
   /** Whether to render row checkboxes and the select-all header checkbox. */
   readonly selectable = input(true);
   /** Number of rows displayed per page. Two-way bindable with `[(pageSize)]`. */
@@ -289,7 +301,31 @@ export class BuiDataTable {
   protected readonly selectRowText = buiLabel('dataTableSelectRow', this.selectRowLabel);
   protected readonly columnsText = buiLabel('dataTableColumns', this.columnsLabel);
   protected readonly perPageText = buiLabel('dataTablePerPage', this.perPageLabel);
+  protected readonly searchPlaceholderText = buiLabel(
+    'dataTableSearchPlaceholder',
+    this.searchPlaceholder,
+  );
+  protected readonly noResultsText = buiLabel('dataTableNoResults');
+  protected readonly previousText = buiLabel('dataTablePrevious');
+  protected readonly nextText = buiLabel('dataTableNext');
+  protected readonly paginationText = buiLabel('dataTablePagination');
+  private readonly rowSummaryTemplate = buiLabel('dataTableRowSummary');
+  private readonly rowsSelectedTemplate = buiLabel('dataTableRowsSelected');
+  private readonly pageTemplate = buiLabel('dataTablePage');
   protected readonly columnsPositions = PANEL_POSITIONS;
+
+  /** The summary line: the row count, with a ", N selected" suffix once rows are picked. */
+  protected readonly summaryText = computed(() => {
+    const rows = buiFormat(this.rowSummaryTemplate(), { count: this.filtered().length });
+    const selected =
+      this.selectable() && this.selectedCount() > 0
+        ? ', ' + buiFormat(this.rowsSelectedTemplate(), { count: this.selectedCount() })
+        : '';
+    return rows + selected;
+  });
+  protected readonly pageText = computed(() =>
+    buiFormat(this.pageTemplate(), { page: this.page() + 1, total: this.pageCount() }),
+  );
 
   private readonly projectedToolbar = contentChild(BuiDataTableToolbar);
 
@@ -394,6 +430,17 @@ export class BuiDataTable {
 
   protected alignClass(align = 'left'): string {
     return ALIGN[align];
+  }
+
+  /**
+   * The column's `aria-sort` state, or `undefined` when it is not the sorted one (the attribute's
+   * default is `none`, so omitting it says the same thing with less noise for screen readers).
+   */
+  protected sortState(key: string): 'ascending' | 'descending' | undefined {
+    if (this.sortKey() !== key) {
+      return undefined;
+    }
+    return this.sortDir() === 'asc' ? 'ascending' : 'descending';
   }
 
   protected cell(row: DataRow, key: string): string {
