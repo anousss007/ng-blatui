@@ -1,7 +1,7 @@
 import { computed, inject, Injectable, signal, type WritableSignal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
-import { buiLabel, provideBuiLabels } from './labels';
+import { buiFormat, buiLabel, provideBuiLabels } from './labels';
 
 /** Stands in for a translation library's service — ng-blatui knows nothing about its shape. */
 @Injectable({ providedIn: 'root' })
@@ -20,6 +20,21 @@ function resolve(override?: string) {
 describe('buiLabel', () => {
   it('falls back to the built-in English label', () => {
     expect(resolve()()).toBe('Remove file');
+  });
+
+  it('resolves without an override input, for labels no component input backs', () => {
+    expect(TestBed.runInInjectionContext(() => buiLabel('dataTableNoResults'))()).toBe(
+      'No results.',
+    );
+  });
+
+  it('resolves without an override input, with an app-wide override', () => {
+    TestBed.configureTestingModule({
+      providers: [provideBuiLabels({ dataTableNoResults: 'Aucun résultat.' })],
+    });
+    expect(TestBed.runInInjectionContext(() => buiLabel('dataTableNoResults'))()).toBe(
+      'Aucun résultat.',
+    );
   });
 
   it('takes a plain map, as it always has', () => {
@@ -64,5 +79,17 @@ describe('buiLabel', () => {
 
     TestBed.inject(FakeTranslationService).lang.set('en');
     expect(label()).toBe('remove.en');
+  });
+});
+
+describe('buiFormat', () => {
+  it('fills the placeholders a label template carries', () => {
+    expect(buiFormat('Page {page} of {total}', { page: 2, total: 5 })).toBe('Page 2 of 5');
+    expect(buiFormat('{count} row(s)', { count: 0 })).toBe('0 row(s)');
+  });
+
+  it('fills several occurrences and leaves unknown placeholders as written', () => {
+    expect(buiFormat('{count} and {count}', { count: 3 })).toBe('3 and 3');
+    expect(buiFormat('{missing} page', { page: 2 })).toBe('{missing} page');
   });
 });

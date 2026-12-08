@@ -79,10 +79,18 @@ export interface BuiLabels {
   comparisonTableNotIncluded: string;
   // data-table
   dataTableSearch: string;
+  dataTableSearchPlaceholder: string;
   dataTableSelectAll: string;
   dataTableSelectRow: string;
   dataTableColumns: string;
   dataTablePerPage: string;
+  dataTableNoResults: string;
+  dataTableRowSummary: string;
+  dataTableRowsSelected: string;
+  dataTablePrevious: string;
+  dataTableNext: string;
+  dataTablePage: string;
+  dataTablePagination: string;
   // dock
   dock: string;
   // file-upload
@@ -125,6 +133,8 @@ export interface BuiLabels {
   richTextEditorFormatting: string;
   // scrollspy
   scrollspy: string;
+  // select
+  selectPlaceholder: string;
   // sonner
   sonner: string;
   sonnerDismiss: string;
@@ -206,10 +216,18 @@ export const BUI_DEFAULT_LABELS: BuiLabels = {
   comparisonTableIncluded: 'Included',
   comparisonTableNotIncluded: 'Not included',
   dataTableSearch: 'Search',
+  dataTableSearchPlaceholder: 'Search...',
   dataTableSelectAll: 'Select all rows',
   dataTableSelectRow: 'Select row',
   dataTableColumns: 'Columns',
   dataTablePerPage: 'Rows per page',
+  dataTableNoResults: 'No results.',
+  dataTableRowSummary: '{count} row(s)',
+  dataTableRowsSelected: '{count} selected',
+  dataTablePrevious: 'Previous',
+  dataTableNext: 'Next',
+  dataTablePage: 'Page {page} of {total}',
+  dataTablePagination: 'Pagination',
   dock: 'Dock',
   fileUploadDropzone: 'Click to upload or drag & drop',
   fileUploadRemove: 'Remove file',
@@ -238,6 +256,7 @@ export const BUI_DEFAULT_LABELS: BuiLabels = {
   repeaterRemove: 'Remove row',
   richTextEditorFormatting: 'Formatting',
   scrollspy: 'On this page',
+  selectPlaceholder: 'Select…',
   sonner: 'Notifications',
   sonnerDismiss: 'Dismiss notification',
   tagsInputCreate: 'Create',
@@ -337,15 +356,33 @@ export function provideBuiLabels(source: BuiLabelsSource): EnvironmentProviders 
  * readonly dismissLabel = input<string>();
  * protected readonly dismissText = buiLabel('bannerDismiss', this.dismissLabel);
  * ```
+ *
+ * The override is optional — components with no matching per-instance input call it with the
+ * key alone:
+ *
+ * ```ts
+ * protected readonly noResultsText = buiLabel('dataTableNoResults');
+ * ```
  */
 export function buiLabel(
   key: keyof BuiLabels,
-  override: Signal<string | undefined>,
+  override?: Signal<string | undefined>,
 ): Signal<string> {
   const provided = inject(BUI_LABELS, { optional: true });
   return computed(() => {
     // Read inside the computed, so a signal of labels is tracked and a language change lands.
     const overrides = provided !== null && isSignal(provided) ? provided() : provided;
-    return override() ?? overrides?.[key] ?? BUI_DEFAULT_LABELS[key];
+    return override?.() ?? overrides?.[key] ?? BUI_DEFAULT_LABELS[key];
   });
+}
+
+/**
+ * Fill a label template's `{placeholders}` — `buiFormat('Page {page} of {total}', { page: 2,
+ * total: 5 })` returns `'Page 2 of 5'`. Unknown placeholders are left as written, so a
+ * translation missing a parameter degrades to honest text instead of a label with a hole.
+ */
+export function buiFormat(template: string, values: Record<string, string | number>): string {
+  return template.replaceAll(/\{(\w+)\}/g, (match, key: string) =>
+    Object.hasOwn(values, key) ? String(values[key]) : match,
+  );
 }
