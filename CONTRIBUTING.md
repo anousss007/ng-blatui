@@ -22,6 +22,14 @@ The workspace has two projects: the library (`projects/ng-blatui`) and the docs/
 - **Selectors**: library prefix `bui`, demo prefix `app`.
 - Use the official **`angular-cli` MCP server** (configured in `.mcp.json`) for version-specific questions — `get_best_practices`, `search_documentation`, `find_examples` — rather than guessing.
 
+## Component conventions
+
+- **Styling**: variants come from `cva` + `cn()`; every component exposes a `class` input (aliased `userClass`) merged last, and sets a `data-slot` attribute on its host for consumer selectors.
+- **Accessible names**: prefer the directive-on-native-element pattern (`button[buiButton]`) so native semantics do the work. When a component renders its own inner control, consume a plain `aria-label` from the host through an aliased input (see `BuiSelect`) — and make sure the attribute does not also stay on the custom element, where it is prohibited. For controls a component renders itself (search box, checkboxes…), expose a `xxxLabel` input falling back to a `buiLabel` key.
+- **Built-in copy**: every user-facing string, visible or not, lives in `BuiLabels` (`i18n/labels.ts`) so `provideBuiLabels` can translate it. Never hardcode copy in a template. Parameterized templates use `buiFormat('{page} of {total}', …)`.
+- **Form controls**: implement `ControlValueAccessor`; make `disabled` a two-way `model()` so the consumer can drive it either way.
+- **Public API**: every public member needs a doc comment (`npm run check:api-docs` enforces it). After changing an `input()` / `output()` / `model()`, regenerate `api.json` and the registry (see [AGENTS.md](./AGENTS.md)).
+
 ## Before you push
 
 Everything must be green:
