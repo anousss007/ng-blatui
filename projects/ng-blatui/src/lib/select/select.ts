@@ -3,6 +3,7 @@ import { type ConnectedPosition, OverlayModule } from '@angular/cdk/overlay';
 import {
   Component,
   computed,
+  DestroyRef,
   ElementRef,
   forwardRef,
   inject,
@@ -12,6 +13,7 @@ import {
 } from '@angular/core';
 import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
+import { buiLabel } from '../i18n/labels';
 import { type ClassValue, cn } from '../utils/cn';
 
 /** Listbox placement relative to the trigger, in CDK preference order (first that fits wins). */
@@ -19,6 +21,12 @@ const LISTBOX_POSITIONS: ConnectedPosition[] = [
   { originX: 'start', originY: 'bottom', overlayX: 'start', overlayY: 'top', offsetY: 4 },
   { originX: 'start', originY: 'top', overlayX: 'start', overlayY: 'bottom', offsetY: -4 },
 ];
+
+/** How many options PageUp / PageDown move the active option by. */
+const PAGE_STEP = 5;
+
+/** How long keystrokes may arrive apart and still count as one typeahead query. */
+const TYPEAHEAD_RESET_MS = 500;
 
 type SelectValue = string | readonly string[];
 
@@ -48,6 +56,11 @@ export interface SelectOption {
   host: {
     'data-slot': 'select',
     '[class]': 'computedClass()',
+    // The aliased `aria-label` input consumes a plain `aria-label="…"` written on the host, but
+    // Angular still leaves that static attribute on the custom element — an ARIA attribute
+    // prohibited on its `generic` role. Binding the attribute to null strips it, so the name
+    // lives only on the inner combobox button it is forwarded to.
+    '[attr.aria-label]': 'null',
   },
   imports: [OverlayModule],
   providers: [
@@ -60,7 +73,7 @@ export interface SelectOption {
       #triggerOrigin="cdkOverlayOrigin"
       type="button"
       role="combobox"
-      [attr.aria-label]="ariaLabel() || placeholder()"
+      [attr.aria-label]="ariaLabel() || placeholderText()"
       [attr.aria-expanded]="open()"
       aria-haspopup="listbox"
       [attr.aria-controls]="listId"
@@ -86,7 +99,7 @@ export interface SelectOption {
             <path [attr.d]="icon" />
           </svg>
         }
-        {{ selectedLabel() || placeholder() }}
+        {{ selectedLabel() || placeholderText() }}
       </span>
       <svg
         viewBox="0 0 24 24"
@@ -176,10 +189,15 @@ export class BuiSelect implements ControlValueAccessor {
   readonly multiple = input(false);
   /** Selected option values (multiple mode). Two-way bindable with `[(values)]`. */
   readonly values = model<readonly string[]>([]);
-  /** Available options to choose from. */
+  /** Available options to choose from. Every option renders at once, so for lists of many
+   *  hundreds of entries prefer filtering or paging them upstream until a virtualized listbox
+   *  ships. */
   readonly options = input<readonly SelectOption[]>([]);
-  /** Text shown on the trigger when nothing is selected. */
-  readonly placeholder = input('Select…');
+  /**
+   * Text shown on the trigger when nothing is selected. Falls back to the `selectPlaceholder`
+   * label ('Select…' in English) when unset.
+   */
+  readonly placeholder = input<string>();
   /** Whether the select is disabled. Two-way bindable with `[(disabled)]`. */
   readonly disabled = model(false);
   /**
@@ -192,6 +210,22 @@ export class BuiSelect implements ControlValueAccessor {
 
   private onChange: (value: SelectValue) => void = noop;
   private onTouched: () => void = noop;
+
+  /**
+   * Accumulated printable keystrokes for the ARIA typeahead, with the timer that resets it:
+   * keystrokes within {@link TYPEAHEAD_RESET_MS} of each other form one query, so `b` then `a`
+   * lands on `Banana` rather than failing `ba` and restarting at `b`.
+   */
+  private typeaheadQuery = '';
+  private typeaheadTimer: ReturnType<typeof setTimeout> | undefined;
+
+  constructor() {
+    inject(DestroyRef).onDestroy(() => {
+      if (this.typeaheadTimer !== undefined) {
+        clearTimeout(this.typeaheadTimer);
+      }
+    });
+  }
 
   protected readonly listId = inject(_IdGenerator).getId('bui-select-');
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -210,6 +244,7 @@ export class BuiSelect implements ControlValueAccessor {
     }
     return this.selectedOption()?.label ?? '';
   });
+  protected readonly placeholderText = buiLabel('selectPlaceholder', this.placeholder);
   protected readonly listboxPositions = LISTBOX_POSITIONS;
   protected readonly computedClass = computed(() => cn('block', this.userClass()));
 
@@ -278,6 +313,16 @@ export class BuiSelect implements ControlValueAccessor {
         this.active.set(options.length - 1);
         break;
       }
+      case 'PageDown': {
+        event.preventDefault();
+        this.active.set(Math.min(options.length - 1, this.active() + PAGE_STEP));
+        break;
+      }
+      case 'PageUp': {
+        event.preventDefault();
+        this.active.set(Math.max(0, this.active() - PAGE_STEP));
+        break;
+      }
       case 'Enter':
       case ' ': {
         event.preventDefault();
@@ -291,9 +336,49 @@ export class BuiSelect implements ControlValueAccessor {
         this.close();
         break;
       }
-      default: {
+      // Tab moves focus on (no preventDefault) but takes the listbox with it.
+      case 'Tab': {
+        this.close();
         break;
       }
+      default: {
+        this.handleTypeahead(event);
+        break;
+      }
+    }
+  }
+
+  /**
+   * ARIA listbox typeahead: printable keys accumulate for {@link TYPEAHEAD_RESET_MS} and move
+   * the active option to the first non-disabled match starting with the query, searching from
+   * the option after the active one and wrapping around. Matching is a case-insensitive
+   * `startsWith` on the label; unresolvable queries are ignored.
+   */
+  private handleTypeahead(event: KeyboardEvent): void {
+    if (event.key.length !== 1 || event.ctrlKey || event.metaKey || event.altKey) {
+      return;
+    }
+    const options = this.options();
+    if (options.length === 0) {
+      return;
+    }
+    this.typeaheadQuery += event.key.toLowerCase();
+    if (this.typeaheadTimer !== undefined) {
+      clearTimeout(this.typeaheadTimer);
+    }
+    this.typeaheadTimer = setTimeout(() => {
+      this.typeaheadQuery = '';
+      this.typeaheadTimer = undefined;
+    }, TYPEAHEAD_RESET_MS);
+
+    const query = this.typeaheadQuery;
+    // Rotated so the search starts after the active option and wraps to it last.
+    const rotated = [...options.slice(this.active() + 1), ...options.slice(0, this.active() + 1)];
+    const match = rotated.findIndex(
+      (option) => !option.disabled && option.label.toLowerCase().startsWith(query),
+    );
+    if (match !== -1) {
+      this.active.set((this.active() + 1 + match) % options.length);
     }
   }
 
@@ -307,8 +392,11 @@ export class BuiSelect implements ControlValueAccessor {
   }
 
   private openList(): void {
-    const current = this.options().findIndex((option) => option.value === this.value());
-    this.active.set(current === -1 ? 0 : current);
+    // Anchor the active option on the current selection. In multiple mode the value lives in
+    // `values`, so `value` stays empty and reopening would otherwise always land on option 0.
+    const current = this.multiple() ? this.values()[0] : this.value();
+    const index = this.options().findIndex((option) => option.value === current);
+    this.active.set(index === -1 ? 0 : index);
     this.open.set(true);
   }
 
