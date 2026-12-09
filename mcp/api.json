@@ -1993,14 +1993,14 @@
             "type": "readonly SelectOption[]",
             "default": "[]",
             "required": false,
-            "description": "Available options to choose from."
+            "description": "Available options to choose from. Every option renders at once, so for lists of many\nhundreds of entries prefer filtering or paging them upstream until a virtualized listbox\nships."
           },
           {
             "name": "placeholder",
             "type": "string",
-            "default": "'Select…'",
+            "default": null,
             "required": false,
-            "description": "Text shown on the trigger when nothing is selected."
+            "description": "Text shown on the trigger when nothing is selected. Falls back to the `selectPlaceholder`\nlabel ('Select…' in English) when unset."
           },
           {
             "name": "aria-label",
@@ -6715,9 +6715,9 @@
           {
             "name": "searchPlaceholder",
             "type": "string",
-            "default": "'Search...'",
+            "default": null,
             "required": false,
-            "description": "Placeholder text for the search input."
+            "description": "Placeholder text for the search input. Falls back to the `dataTableSearchPlaceholder`\nlabel ('Search...' in English) when unset."
           },
           {
             "name": "selectable",

@@ -7,7 +7,7 @@
   "install": "npm i ng-blatui",
   "llms": "https://ngblatui.remix-it.com/llms.txt",
   "version": "1.40.1",
-  "generatedAt": "2026-12-01",
+  "generatedAt": "2026-12-09",
   "counts": {
     "components": 157,
     "blocks": 16,
