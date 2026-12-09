@@ -189,9 +189,11 @@ export class BuiSelect implements ControlValueAccessor {
   readonly multiple = input(false);
   /** Selected option values (multiple mode). Two-way bindable with `[(values)]`. */
   readonly values = model<readonly string[]>([]);
-  /** Available options to choose from. Every option renders at once, so for lists of many
-   *  hundreds of entries prefer filtering or paging them upstream until a virtualized listbox
-   *  ships. */
+  /**
+   * Available options to choose from. Every option renders at once, so for lists of many
+   * hundreds of entries prefer filtering or paging them upstream until a virtualized listbox
+   * ships.
+   */
   readonly options = input<readonly SelectOption[]>([]);
   /**
    * Text shown on the trigger when nothing is selected. Falls back to the `selectPlaceholder`
@@ -326,6 +328,11 @@ export class BuiSelect implements ControlValueAccessor {
       case 'Enter':
       case ' ': {
         event.preventDefault();
+        // Mid-typeahead, a space is part of the query ("New York"), not a selection.
+        if (event.key === ' ' && this.typeaheadQuery !== '') {
+          this.handleTypeahead(event);
+          break;
+        }
         if (options.length > 0) {
           this.select(options[this.active()]);
         }
@@ -351,7 +358,8 @@ export class BuiSelect implements ControlValueAccessor {
   /**
    * ARIA listbox typeahead: printable keys accumulate for {@link TYPEAHEAD_RESET_MS} and move
    * the active option to the first non-disabled match starting with the query, searching from
-   * the option after the active one and wrapping around. Matching is a case-insensitive
+   * the option after the active one (from the active one itself once the query has several
+   * characters) and wrapping around. Matching is a case-insensitive
    * `startsWith` on the label; unresolvable queries are ignored.
    */
   private handleTypeahead(event: KeyboardEvent): void {
@@ -372,13 +380,16 @@ export class BuiSelect implements ControlValueAccessor {
     }, TYPEAHEAD_RESET_MS);
 
     const query = this.typeaheadQuery;
-    // Rotated so the search starts after the active option and wraps to it last.
-    const rotated = [...options.slice(this.active() + 1), ...options.slice(0, this.active() + 1)];
+    // A first keystroke searches from the option after the active one (so repeating a letter
+    // cycles through its matches); an accumulated query starts at the active option itself, so
+    // `b` then `a` stays on `Banana` instead of skipping ahead to `Bandana`.
+    const start = (this.active() + (query.length === 1 ? 1 : 0)) % options.length;
+    const rotated = [...options.slice(start), ...options.slice(0, start)];
     const match = rotated.findIndex(
       (option) => !option.disabled && option.label.toLowerCase().startsWith(query),
     );
     if (match !== -1) {
-      this.active.set((this.active() + 1 + match) % options.length);
+      this.active.set((start + match) % options.length);
     }
   }
 

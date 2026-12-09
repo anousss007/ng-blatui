@@ -25,7 +25,7 @@ const FRUITS: SelectOption[] = [
 })
 class SingleHost {
   readonly fruit = signal('');
-  readonly options = FRUITS;
+  options: readonly SelectOption[] = FRUITS;
 }
 
 @Component({
@@ -282,6 +282,40 @@ describe('BuiSelect', () => {
     // The next keystroke within the window accumulates: 'ch' matches nothing after Cherry.
     press(fixture, 'h');
     expect(activeOption(fixture)?.textContent).toContain('Cherry');
+    fixture.destroy();
+  });
+
+  it('keeps a multi-character typeahead query on the option it already matches', () => {
+    const fixture = TestBed.createComponent(SingleHost);
+    fixture.componentInstance.options = [
+      { value: 'banana', label: 'Banana' },
+      { value: 'bandana', label: 'Bandana' },
+      { value: 'cherry', label: 'Cherry' },
+    ];
+    fixture.detectChanges();
+    openListbox(fixture); // active: Banana
+
+    press(fixture, 'b'); // a single letter cycles: Bandana
+    expect(activeOption(fixture)?.textContent).toContain('Bandana');
+    press(fixture, 'a'); // 'ba' still matches Bandana — stay put
+    expect(activeOption(fixture)?.textContent).toContain('Bandana');
+    fixture.destroy();
+  });
+
+  it('treats a space typed mid-query as part of the typeahead, not a selection', () => {
+    const fixture = TestBed.createComponent(SingleHost);
+    fixture.componentInstance.options = [
+      { value: 'newark', label: 'Newark' },
+      { value: 'new-york', label: 'New York' },
+    ];
+    fixture.detectChanges();
+    openListbox(fixture);
+
+    for (const key of ['n', 'e', 'w', ' ', 'y']) {
+      press(fixture, key);
+    }
+    expect(triggerOf(fixture).getAttribute('aria-expanded')).toBe('true');
+    expect(activeOption(fixture)?.textContent).toContain('New York');
     fixture.destroy();
   });
 
